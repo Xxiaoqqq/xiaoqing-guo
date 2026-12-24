@@ -1755,6 +1755,12 @@ footer .footerline{align-items:center}
 .filmFrame,.filmStart{position:relative;width:100%;aspect-ratio:16/9;background:#100f0c;overflow:hidden;border-radius:7px;display:block}
 #detail #dc .filmFrame img,.filmFrame video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;margin:0;padding:0}
 .filmFrame video[hidden],.filmStart[hidden],.clipError[hidden]{display:none}
+#dc .filmStart{text-decoration:none;border:0;padding:0}
+.filmSources{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 10px;border-bottom:1px solid #18374022;padding:5px 0}
+#dc .filmSources :is(a,button){min-height:42px;align-items:center;gap:5px;color:#883f2e;font:550 clamp(13px,1.2vw,15px)/1.5 var(--sans);display:inline-flex;cursor:pointer;text-decoration:none;padding:0}
+#dc .filmSources [hidden]{display:none}
+#dc .filmSources svg{width:1em;height:1em}
+#dc .filmSources :is(a,button):hover{text-decoration:underline}
 .filmStart:focus-visible{outline:3px solid #fffde4;outline-offset:-6px}
 .filmStart .playTeaser{position:absolute;left:5%;bottom:8%;display:flex;align-items:center;gap:10px;background:#f9f7eeef;border:1px solid #fff9e4a6;color:#132b32;font-size:var(--control);font-weight:600;padding:7px 16px 7px 12px;line-height:1.55;border-radius:40px;transition:transform .22s ease}
 .playTeaser svg{fill:currentColor;stroke:none;width:1.26em;height:1.26em}
@@ -2060,16 +2066,20 @@ footer .footerline{align-items:center}
 
 <template id="t-cut" data-title="个人创作　 /　 正片与分镜">
 <h2>末班车</h2>
-<p>她错过了末班车。坐在站台上，才想起自己还错过了一个秋天。</p>
+<p>她在备忘录里写下，想在北京好好过一个秋天。<br>再想起这件事的时候，北京已经下雪了。</p>
 <div class="filmPanel">
  <div class="filmFrame">
-  <button type="button" class="filmStart" aria-label="播放《末班车》正片，4 分 19 秒">
+  <a class="filmStart" href="https://www.bilibili.com/video/BV1SQSHzDEpf/" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看《末班车》正片，4 分 19 秒">
    <img data-art="filmPoster" alt="雨夜站台的灯光下，女孩抬起头望向远处">
-   <span class="playTeaser"><svg><use href="#play"/></svg>播放正片 <time>04:19</time></span>
-  </button>
+   <span class="playTeaser"><svg><use href="#play"/></svg>去 B 站看正片 <time>04:19</time></span>
+  </a>
   <video data-movie="media/last-bus-full.mp4" hidden controls playsinline preload="none" aria-label="末班车正片"></video>
  </div>
- <div class="filmInfo"><button type="button" class="swapFilm"><svg><use href="#play"/></svg><span>播放预告 · 00:30</span></button><button data-frame="1"><svg><use href="#grid"/></svg>看 20 张分镜 <svg><use href="#out"/></svg></button></div>
+ <div class="filmSources">
+  <button type="button" class="backupFilm"><svg><use href="#play"/></svg>GitHub 备用 · 1080p</button>
+  <a class="biliAgain" href="https://www.bilibili.com/video/BV1SQSHzDEpf/" target="_blank" rel="noopener noreferrer" hidden>去 B 站看正片 ↗</a>
+  <button type="button" class="swapFilm"><svg><use href="#play"/></svg><span>播放预告 · 00:30</span></button></div>
+ <div class="filmInfo"><button data-frame="1"><svg><use href="#grid"/></svg>看 20 张分镜 <svg><use href="#out"/></svg></button></div>
  <div class="clipError" role="status" hidden>播放失败，请重试或<a href="media/last-bus-full.mp4">直接打开正片</a>。</div>
 </div>
 
@@ -2224,6 +2234,11 @@ function loadImages(el=document){
  el.querySelectorAll('[data-art]:not([src])').forEach(img=>{
    const src=art[img.dataset.art]
    if(!src)return
+   if(img.closest('.pairphoto') && belowFold){
+     img.fetchPriority='low'
+     belowFold.observe(img)
+     return
+   }
    if(src.startsWith('media/') && el===document){
      img.setAttribute('fetchpriority','low')
      if(belowFold){belowFold.observe(img);return}
@@ -2534,6 +2549,7 @@ function mountTeaser(dc){
   video.load()
   video.hidden=true
   start.hidden=false
+  showSource(false)
  }
  function failure(){
   if(!active||video.hidden)return
@@ -2544,11 +2560,17 @@ function mountTeaser(dc){
  video.onerror=failure
  const swap=dc.querySelector('.swapFilm')
  const full=video.dataset.movie
+ const backup=dc.querySelector('.backupFilm'),again=dc.querySelector('.biliAgain')
+ function showSource(playing){
+   backup.hidden=playing
+   again.hidden=!playing
+ }
  function playFilm(trailer){
   video.src=trailer?'media/last-bus.mp4':full
   video.setAttribute('aria-label',trailer?'末班车预告':'末班车正片')
-  swap.querySelector('span').textContent=trailer?'播放正片 · 04:19':'播放预告 · 00:30'
+  swap.querySelector('span').textContent=trailer?'备用正片 · 1080p':'播放预告 · 00:30'
   start.hidden=true
+  showSource(true)
   video.hidden=false
   message.hidden=true
   try{
@@ -2556,7 +2578,7 @@ function mountTeaser(dc){
    video.play().catch(e=>{if(e.name!=='AbortError'&&e.name!=='NotAllowedError')failure()})
   }catch(e){failure()}
  }
- start.onclick=()=>playFilm(false)
+ backup.onclick=()=>playFilm(false)
  swap.onclick=()=>playFilm(video.hidden||video.getAttribute('src')===full)
  dc.querySelectorAll('[data-frame]').forEach(b=>b.addEventListener('click',()=>video.pause()))
  releaseTeaser=()=>{
@@ -3576,6 +3598,10 @@ filters.forEach(b=>b.addEventListener('click',()=>{
  const queue=['dawn','outfit','air','liquid','stems','skyobjects']
  async function upgrade(){
   while(queue.length){
+   if(detail.open && detail.dataset.article==='cut'){
+    await new Promise(resolve=>detail.addEventListener('close',resolve,{once:true}))
+    continue
+   }
    const key=queue.shift()
    const url=full[key]
    try{
